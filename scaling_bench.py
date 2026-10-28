@@ -19,6 +19,9 @@ Two indexing orders (--order):
   index-first   FT.CREATE, then load: vectors are indexed as they are written (typical online ingest)
   backfill      load all hashes, then FT.CREATE: Redis scans and indexes existing keys (bulk import)
 
+--algo HASH_ONLY loads the hashes without creating any index (--order is ignored). This measures
+the keyspace cost alone, as a baseline to subtract from the HNSW / FLAT runs.
+
 Example:
   python scaling_bench.py --url redis://redis-host:6379 --dim 768 \
       --sizes 100000 250000 500000 1000000 2000000 5000000 --procs 8 --out results/scaling.csv
@@ -237,7 +240,7 @@ def measure(r, a, n: int, baseline: Dict[str, float], t_load: float, t_index: fl
             t_load_cum: float, t_index_cum: float) -> Dict[str, object]:
     _, bpe = DTYPES[a.dtype]
     mem = info_memory(r)
-    ft = index_memory_fields(ft_info(r, a.index))
+    ft = {} if a.algo == "HASH_ONLY" else index_memory_fields(ft_info(r, a.index))
     raw = raw_bytes(n, a.dim, bpe)
     used_delta = mem["used_memory"] - baseline["used_memory"]
     idx_bytes = pick_index_bytes(ft)
@@ -267,6 +270,8 @@ def run(a):
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
 
+    hash_only = a.algo == "HASH_ONLY"
+
     def emit(row):
         rows.append(row)
         new = not out.exists()
@@ -286,23 +291,24 @@ def run(a):
         for n in sizes:
             r = reset_server(r, a.restart_cmd, a.url)
             baseline = info_memory(r)
-            if a.order == "index-first":
+            if a.order == "index-first" and not hash_only:
                 create_index(r, a.index, a.prefix, a.dim, a.dtype, a.algo, a.m, a.efc)
             t_load = load_range(a.url, a.prefix, 0, n, a.dim, a.seed, a.dtype, a.procs, a.batch, a.npy)
-            if a.order == "backfill":
+            if a.order == "backfill" and not hash_only:
                 create_index(r, a.index, a.prefix, a.dim, a.dtype, a.algo, a.m, a.efc)
-            t_idx = wait_indexed(r, a.index)
+            t_idx = 0.0 if hash_only else wait_indexed(r, a.index)
             emit(measure(r, a, n, baseline, t_load, t_idx, t_load, t_idx))
     else:
-        if a.order == "backfill":
+        if a.order == "backfill" and not hash_only:
             sys.exit("--order backfill needs --fresh (an index built once cannot be re-backfilled per N)")
         r = reset_server(r, a.restart_cmd, a.url)
         baseline = info_memory(r)
-        create_index(r, a.index, a.prefix, a.dim, a.dtype, a.algo, a.m, a.efc)
+        if not hash_only:
+            create_index(r, a.index, a.prefix, a.dim, a.dtype, a.algo, a.m, a.efc)
         prev, cum_load, cum_idx = 0, 0.0, 0.0
         for n in sizes:
             t_load = load_range(a.url, a.prefix, prev, n, a.dim, a.seed, a.dtype, a.procs, a.batch, a.npy)
-            t_idx = wait_indexed(r, a.index)
+            t_idx = 0.0 if hash_only else wait_indexed(r, a.index)
             cum_load += t_load
             cum_idx += t_idx
             emit(measure(r, a, n, baseline, t_load, t_idx, cum_load, cum_idx))
@@ -373,7 +379,7 @@ def main(argv=None):
                    default=[100_000, 250_000, 500_000, 1_000_000, 2_000_000, 5_000_000])
     p.add_argument("--dim", type=int, default=768)
     p.add_argument("--dtype", default="FLOAT32", choices=list(DTYPES))
-    p.add_argument("--algo", default="HNSW", choices=["HNSW", "FLAT"])
+    p.add_argument("--algo", default="HNSW", choices=["HNSW", "FLAT", "HASH_ONLY"])
     p.add_argument("--m", type=int, default=16)
     p.add_argument("--efc", type=int, default=200, help="EF_CONSTRUCTION")
     p.add_argument("--order", default="index-first", choices=["index-first", "backfill"])
