@@ -244,12 +244,14 @@ def measure(r, a, n: int, baseline: Dict[str, float], t_load: float, t_index: fl
     raw = raw_bytes(n, a.dim, bpe)
     used_delta = mem["used_memory"] - baseline["used_memory"]
     idx_bytes = pick_index_bytes(ft)
+    vec_idx_bytes = ft.get("ft_vector_index_sz_mb_bytes")
     row = {
         "n": n, "dim": a.dim, "dtype": a.dtype, "algo": a.algo, "m": a.m, "ef_construction": a.efc,
         "order": a.order, "mode": "fresh" if a.fresh else "incremental", "procs": a.procs,
         "raw_bytes": raw, "used_memory": mem["used_memory"], "used_delta_bytes": used_delta,
         "rss_bytes": mem.get("used_memory_rss"), "peak_bytes": mem.get("used_memory_peak"),
         "frag_ratio": mem.get("mem_fragmentation_ratio"), "index_bytes": idx_bytes,
+        "vector_index_bytes": vec_idx_bytes,
         "A_memory": used_delta / raw, "A_index": idx_bytes / raw if idx_bytes else None,
         "A_rss": (mem["used_memory_rss"] - baseline.get("used_memory_rss", 0)) / raw
         if "used_memory_rss" in mem else None,
