@@ -40,7 +40,7 @@ done
 python scaling_bench.py --out results/scaling_local.csv --plot figures
 ```
 
-**4. Run with fixed size and various dimensions
+**4. Run with fixed size and various dimensions**
 ```bash
 for dim in {760..770}; do                                                
   python scaling_bench.py \
