@@ -40,6 +40,20 @@ done
 python scaling_bench.py --out results/scaling_local.csv --plot figures
 ```
 
+**4. Run with fixed size and various dimensions
+```bash
+for dim in {760..770}; do                                                
+  python scaling_bench.py \
+    --sizes 100000 \
+    --fresh \
+    --algo FLAT \
+    --dim "$dim" \
+    --restart-cmd "docker restart redis-bench" \
+    --procs 4 \
+    --out "results/FLAT.csv"
+done
+```
+
 `--fresh` + `--restart-cmd` = a clean Redis process for every size, as in the experiment design.
 Without them (incremental mode) it loads once up to the largest size: faster, good for a quick look.
 
