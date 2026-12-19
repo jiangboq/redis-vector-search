@@ -79,3 +79,7 @@ Without them (incremental mode) it loads once up to the largest size: faster, go
   roughly 6–7 GB inside Docker.
 - Use real embeddings with `--npy path/to/vectors.npy` (float32, at least as many rows as the
   largest size). Memory is the same as synthetic; build time may differ.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
