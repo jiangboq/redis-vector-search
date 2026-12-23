@@ -5,7 +5,7 @@
 *Jiangbo Qiu* (Zenodo, December 2026) — [Read Full Paper on Zenodo](https://zenodo.org/records/24937723)  
  
 **Summary:** 
-his repository provides the reproducible benchmarking suite (`scaling_bench.py`), AWS EC2 environment setup doc (`doc/AWS_SETUP.md`), and empirical AWS EC2 measurement datasets (`results/aws/`) used to validate our analytical memory estimation models for Redis `FLAT` and `HNSW` vector indexes, capturing `jemalloc` size-class rounding discontinuities and memory amplification behavior across vector dimensions and dataset sizes.
+This repository provides the reproducible benchmarking suite (`scaling_bench.py`), AWS EC2 environment setup doc (`doc/AWS_SETUP.md`), and empirical AWS EC2 measurement datasets (`results/aws/`) used to validate our analytical memory estimation models for Redis `FLAT` and `HNSW` vector indexes, capturing `jemalloc` size-class rounding discontinuities and memory amplification behavior across vector dimensions and dataset sizes.
 
 ## Setup
 
